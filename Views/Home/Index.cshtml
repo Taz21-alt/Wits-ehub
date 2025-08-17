@@ -1,0 +1,20 @@
+﻿@{
+    ViewData["Title"] = "Home Page";
+}
+
+
+<div style="text-align:center; margin-top:40px;">
+    <h2 class="mb-4">Welcome to Wits eHub</h2>
+    <p>Please register or log in to continue.</p>
+
+
+    <div class="d-flex justify-content-center">
+        <a href="/User/Create" class="btn btn-success mx-2">Register</a>
+        <a href="/User/Login" class="btn btn-primary mx-2">Login</a>
+    </div>
+
+</div>
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}

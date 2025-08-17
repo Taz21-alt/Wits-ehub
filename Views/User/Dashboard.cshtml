@@ -1,0 +1,70 @@
+﻿@{
+    Layout = "_Layout";
+}
+
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<h2>Hello, @ViewBag.FirstName 👋</h2>
+
+@if (TempData.Peek("SuccessMessage") != null)
+{
+    <div class="alert alert-success alert-dismissible fade show mt-3" role="alert">
+        <strong>Success!</strong> @TempData.Peek("SuccessMessage")
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+
+<p>Welcome to your dashboard.</p>
+
+
+
+<div class="card mt-4 p-3">
+    <h4>Your Profile</h4>
+    <ul>
+        <li><strong>Full Name:</strong> @ViewBag.FirstName @ViewBag.LastName</li>
+        <li><strong>Email:</strong> @ViewBag.Email</li>
+        <li><strong>Student Number:</strong> @ViewBag.StudentNumber</li>
+        <li><strong>Cell Number:</strong> @ViewBag.CellNumber</li>
+    </ul>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.BusinessName))
+{
+    <div class="card mt-3">
+        <h5>🚀 Business Name: @Model.BusinessName</h5>
+        <p>Status: @(Model.IsBusinessRegistered ? "✅ Registered" : "🕗 Not Registered")</p>
+        <p>Sector: @Model.BusinessSector</p>
+    </div>
+}
+
+<div class="mt-4">
+    <a href="/Consultation/Create" class="btn btn-outline-primary mt-3">Book a Consultation</a>
+    <a asp-controller="User" asp-action="Edit" class="btn btn-outline-secondary">Update My Info</a>
+    
+</div>
+@if (ViewBag.Events != null)
+{
+    <div class="card mt-4 p-3">
+        <h4>Available Events</h4>
+        @foreach (var ev in ViewBag.Events as List<Wits_ehub.Models.Event>)
+        {
+            <div class="border p-2 mb-2">
+                <h5>@ev.Title</h5>
+                <p>@ev.Description</p>
+                <p><strong>Date:</strong> @ev.EventDate.ToShortDateString()</p>
+                <p><strong>Time:</strong> @ev.StartTime.ToString(@"hh\:mm")</p>
+                
+                <form asp-action="Register" asp-controller="Event" method="post">
+                    <input type="hidden" name="eventId" value="@ev.Id" />
+                    <button type="submit" class="btn btn-sm btn-primary">Register</button>
+                </form>
+            </div>
+        }
+    </div>
+}
+
+
+

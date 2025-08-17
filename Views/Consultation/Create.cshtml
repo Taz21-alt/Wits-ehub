@@ -1,0 +1,54 @@
+﻿@model Wits_ehub.Models.Consultation
+@{
+    Layout = "_Layout";
+}
+
+@{
+    ViewData["Title"] = "Book Consultation";
+}
+
+
+<h2>Book a Consultation</h2>
+
+
+
+<form asp-action="Create" asp-controller="Consultation" method="post">
+    @Html.ValidationSummary(true, "", new { @class = "text-danger" })
+
+    <div class="form-group">
+        <label asp-for="Topic"></label>
+        <input asp-for="Topic" class="form-control" />
+        <span asp-validation-for="Topic" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="Date"></label>
+        <input asp-for="Date" type="date" class="form-control" />
+        <span asp-validation-for="Date" class="text-danger"></span>
+    </div>
+
+    <div class="form-group">
+        <label asp-for="TimeSlot"></label>
+        <select asp-for="TimeSlot" class="form-control">
+            <option value="">-- Select a time --</option>
+            <option>09:00 - 10:00</option>
+            <option>10:30 - 11:30</option>
+            <option>14:00 - 15:00</option>
+            <option>15:30 - 16:30</option>
+        </select>
+        <span asp-validation-for="TimeSlot" class="text-danger"></span>
+    </div>
+    
+    <button type="submit" class="btn btn-success">Book Now</button>
+    <script>
+        document.querySelector("form").addEventListener("submit", () => {
+            console.log("📤 Form is being submitted!");
+        });
+    </script>
+</form>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

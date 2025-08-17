@@ -1,0 +1,14 @@
+﻿@{
+    ViewData["Title"] = "Event Dashboard";
+}
+
+<h2>Welcome, Wits Employee!</h2>
+<p>This is your dashboard. Here you can create, view, and manage events.</p>
+
+<a asp-action="Create" class="btn btn-success">Create New Event</a>
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success" role="alert">
+        @TempData["SuccessMessage"]
+    </div>
+}

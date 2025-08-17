@@ -1,0 +1,17 @@
+﻿@{
+    ViewData["Title"] = "Login";
+}
+
+<h2>Login</h2>
+
+<form method="post" asp-action="Login">
+    <input name="email" class="form-control mb-2" placeholder="Email" />
+    <input name="password" type="password" class="form-control mb-2" placeholder="Password" />
+
+    <button type="submit" class="btn btn-primary">Login</button>
+
+    @if (ViewBag.Error != null)
+    {
+        <div class="text-danger mt-2">@ViewBag.Error</div>
+    }
+</form>
