@@ -23,10 +23,13 @@ namespace Wits_ehub.Controllers
         .Where(u => u.Email == userEmail)
         .Select(u => u.Id)
         .FirstOrDefault();
-        
+
+            
             var events = _context.Events
-        .Where(e => e.UserId == userId)
-        .ToList();
+            .Where(e => e.UserId == userId && !e.IsDeleted)
+            .GroupBy(e => new { e.Title, e.EventDate, e.StartTime })
+            .Select(g => g.First())
+            .ToList();
 
 
 
@@ -55,10 +58,20 @@ namespace Wits_ehub.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult Create(EventFormViewModel model)
         {
             if (!ModelState.IsValid)
                 return View(model);
+            if (model.EventDate < DateTime.Today)
+            {
+                ModelState.AddModelError("EventDate", "Event date cannot be in the past.");
+                return View(model);
+            }
+
+            
+            
+
 
             var email = HttpContext.Session.GetString("UserEmail");
             var userId = _context.Users
@@ -66,12 +79,25 @@ namespace Wits_ehub.Controllers
                 .Select(u => u.Id)
                 .FirstOrDefault();
 
+            var exists = _context.Events.Any(e =>
+            e.Title == model.Title &&
+            e.EventDate == model.EventDate &&
+            e.StartTime == model.StartTime.TimeOfDay &&
+            e.UserId == userId &&
+            !e.IsDeleted);
+
+            if (exists)
+            {
+                ModelState.AddModelError("", "An event with this title, date, and time already exists.");
+                return View(model);
+            }
+
             var newEvent = new Event
             {
                 Title = model.Title,
                 Description = model.Description,
                 EventDate = model.EventDate,
-                StartTime = model.StartTime,
+                StartTime = model.StartTime.TimeOfDay,
                 Venue = model.Venue,
                 MaxCapacity = model.MaxCapacity,
                 UserId = userId // ✅ Set manually here
@@ -114,12 +140,14 @@ namespace Wits_ehub.Controllers
             return View(ev);
         }
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public IActionResult Register(int eventId)
         {
             var studentEmail = HttpContext.Session.GetString("UserEmail");
 
             if (string.IsNullOrEmpty(studentEmail))
                 return RedirectToAction("Login", "User");
+
 
             var userId = _context.Users
             .Where(u => u.Email == studentEmail)
@@ -150,6 +178,29 @@ namespace Wits_ehub.Controllers
             TempData["SuccessMessage"] = "Successfully registered!";
             TempData["FromRegister"] = true;
             return RedirectToAction("Details", new { id = eventId });
+        }
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Delete(int id)
+        {
+            var ev = _context.Events.FirstOrDefault(e => e.Id == id);
+            if (ev == null)
+                return NotFound();
+
+            var userEmail = HttpContext.Session.GetString("UserEmail");
+            var userId = _context.Users
+                .Where(u => u.Email == userEmail)
+                .Select(u => u.Id)
+                .FirstOrDefault();
+
+            if (ev.UserId != userId)
+                return Unauthorized(); // Prevent users from deleting others' events
+
+            ev.IsDeleted = true;
+            _context.SaveChanges();
+
+            TempData["SuccessMessage"] = "Event deleted successfully.";
+            return RedirectToAction("Dashboard");
         }
     }
 }

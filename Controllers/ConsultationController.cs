@@ -38,7 +38,8 @@ public class ConsultationController : Controller
 
         _context.Consultations.Add(model);
         _context.SaveChanges();
-        
+        TempData["ConfirmationDate"] = model.Date.ToString("dd MMM yyyy"); // e.g., 06 Aug 2025
+        TempData["ConfirmationTime"] = model.TimeSlot;
         TempData["SuccessMessage"] = "Consultation booked successfully!";
         System.Diagnostics.Debug.WriteLine("✅ Redirecting to Dashboard");
         return RedirectToAction("Dashboard", "User");

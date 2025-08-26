@@ -5,22 +5,34 @@ namespace Wits_ehub.Controllers;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Wits_ehub.Models.ViewModels;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using System.Collections.Generic;
+using System.Data;
 
-    public class UserController : Controller
+
+
+public class UserController : Controller
     {
 
             private readonly AppDbContext _context;
+            private readonly IPasswordHasher<User> _hasher;
+    public UserController(AppDbContext context, IPasswordHasher<User> hasher)
+    {
+        _context = context;
+        _hasher = new PasswordHasher<User>();
 
-            public UserController(AppDbContext context)
-            {
-                _context = context;
-            }
 
-        // Show the empty form
+    }
 
-       
-       
-        [HttpGet]
+
+
+    // Show the empty form
+
+
+
+    [HttpGet]
         public IActionResult Register()
         {
             return View();
@@ -54,6 +66,8 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 
             return View(model);
         }
+        var hasher = new PasswordHasher<User>();
+        var hashedPassword = hasher.HashPassword(model, model.Password);
 
         // Create new user
         var newUser = new User
@@ -61,12 +75,12 @@ using Microsoft.AspNetCore.Authentication.Cookies;
             FirstName = model.FirstName,
             LastName = model.LastName,
             Email = model.Email,
-            Password = model.Password,
+            Password = hashedPassword,
             Role = model.Role,
             StudentNumber = role == "student" ? model.StudentNumber : null,
             CellNumber = model.CellNumber ?? "",
-            BusinessName = model.BusinessName ?? "",
-            BusinessSector = model.BusinessSector ?? "",
+            BusinessName = role == "employee" ? null : model.BusinessName ?? "",
+            BusinessSector = role == "employee" ? null : model.BusinessSector ?? "",
             IsBusinessRegistered = model.IsBusinessRegistered,
             ConfirmPassword = model.ConfirmPassword,
         };
@@ -91,9 +105,35 @@ using Microsoft.AspNetCore.Authentication.Cookies;
     [HttpPost]
     public async Task<IActionResult> Login(string email, string password)
     {
-        var user = _context.Users.FirstOrDefault(u => u.Email == email && u.Password == password);
-
+        var user = _context.Users.FirstOrDefault(u => u.Email == email);
         if (user == null)
+        {
+            ViewBag.Error = "Invalid login. Please try again.";
+            return View();
+        }
+
+        bool isValid = false;
+
+        if (!string.IsNullOrEmpty(user.Password) && user.Password.Length < 30)
+        {
+            // Legacy plain-text password
+            isValid = password == user.Password;
+
+            if (isValid)
+            {
+                // Upgrade to hashed password
+                user.Password = _hasher.HashPassword(user, password);
+                _context.SaveChanges();
+                System.Diagnostics.Debug.WriteLine($"🔐 Password upgraded for: {user.Email}");
+            }
+        }
+        else
+        {
+            var result = _hasher.VerifyHashedPassword(user, user.Password, password);
+            isValid = result == PasswordVerificationResult.Success;
+        }
+
+        if (!isValid)
         {
             ViewBag.Error = "Invalid login. Please try again.";
             return View();
@@ -226,6 +266,73 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 
             return RedirectToAction("Dashboard", "User");
         }
+    [HttpGet]
+    public IActionResult ForgotPassword()
+    {
+        return View();
+    }
+    [HttpPost]
+    public IActionResult ForgotPassword(string email)
+    {
+        var user = _context.Users.FirstOrDefault(u => u.Email == email);
+
+        if (user == null)
+        {
+            ViewBag.Message = "No account found with that email.";
+            return View();
+        }
+
+        // ✅ Generate a secure token
+        var token = Guid.NewGuid().ToString();
+
+        // ✅ Save token and expiry
+        user.PasswordResetToken = token;
+        user.TokenExpiry = DateTime.Now.AddHours(1);
+        _context.SaveChanges();
+
+        // ✅ Build reset link
+        var resetLink = Url.Action("ResetPassword", "User", new { token = token }, Request.Scheme);
+
+        return Redirect(resetLink);
+    }
+    [HttpGet]
+    public IActionResult ResetPassword(string token)
+    {
+        var user = _context.Users.FirstOrDefault(u => u.PasswordResetToken == token && u.TokenExpiry > DateTime.Now);
+
+        if (user == null)
+        {
+            ViewBag.Message = "Invalid or expired token.";
+            return View("ForgotPassword");
+        }
+
+        return View(new ResetPasswordViewModel { Token = token });
+    }
+    [HttpPost]
+    public IActionResult ResetPassword(ResetPasswordViewModel model)
+    {
+        if (model.NewPassword != model.ConfirmPassword)
+        {
+            ModelState.AddModelError("", "Passwords do not match.");
+            return View(model);
+        }
+
+        var user = _context.Users.FirstOrDefault(u => u.PasswordResetToken == model.Token && u.TokenExpiry > DateTime.Now);
+
+        if (user == null)
+        {
+            ViewBag.Message = "Invalid or expired token.";
+            return View("ForgotPassword");
+        }
+        var hasher = new PasswordHasher<User>();
+        user.Password = hasher.HashPassword(user, model.NewPassword);
+        user.PasswordResetToken = null;
+        user.TokenExpiry = null;
+        _context.SaveChanges();
+
+        ViewBag.Message = "Password successfully reset.";
+        return View("Login"); // Or redirect to login
+    }
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
@@ -237,10 +344,10 @@ using Microsoft.AspNetCore.Authentication.Cookies;
     }
 
 }
-    
-    
-    
-        
 
-    
+
+
+
+
+
 

@@ -45,6 +45,16 @@
     <a asp-controller="User" asp-action="Edit" class="btn btn-outline-secondary">Update My Info</a>
     
 </div>
+
+
+@if (TempData["ConfirmationDate"] != null && TempData["ConfirmationTime"] != null)
+{
+    <div class="alert alert-info mt-2">
+        <strong>📅 Your consultation is booked for:</strong><br />
+        <strong>Date:</strong> @TempData["ConfirmationDate"]<br />
+        <strong>Time:</strong> @TempData["ConfirmationTime"]
+    </div>
+}
 @if (ViewBag.Events != null)
 {
     <div class="card mt-4 p-3">
@@ -61,10 +71,12 @@
                     <input type="hidden" name="eventId" value="@ev.Id" />
                     <button type="submit" class="btn btn-sm btn-primary">Register</button>
                 </form>
+               
             </div>
         }
     </div>
 }
+
 
 
 

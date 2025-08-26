@@ -23,8 +23,7 @@ namespace Wits_ehub.Models
 
         [Required]
         [DataType(DataType.Time)]
-        public DateTime StartTime { get; set; }
-
+        public TimeSpan StartTime { get; set; }
         public int MaxCapacity { get; set; }
 
         [Required]  // ✅ This is the actual required field
@@ -32,5 +31,7 @@ namespace Wits_ehub.Models
 
         [ForeignKey("UserId")]
         public User User { get; set; }  // ❌ No [Required] here
+
+        public bool IsDeleted { get; set; } = false;
     }
 }

@@ -39,5 +39,7 @@ namespace Wits_ehub.Models
 
         public string Role { get; set; } = "Student";
         public ICollection<Consultation> Consultations { get; set; } = new List<Consultation>();
+        public string? PasswordResetToken { get; set; }
+        public DateTime? TokenExpiry { get; set; }
     }
 }
